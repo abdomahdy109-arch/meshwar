@@ -690,12 +690,35 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		print-color-adjust: exact;
 		}
 	}
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f1e6;--card:#fffdf8;--tx:#14263a;--mut:#6b7a86;--ac:#0e6f8c;--bd:#eadfca;--map:#e9eef0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1a26;--card:#112a3b;--tx:#eaf1f5;--mut:#92a7b5;--ac:#3fb6c9;--bd:#1f3b4f;--map:#0f2230}
+.btn{background:var(--ac);color:#04212d}nav button.on{background:var(--ac);color:#04212d}}
+body{font-family:'Cairo',system-ui,"Segoe UI",Tahoma,sans-serif}
+header.hero{position:relative;display:block;padding:22px 18px 40px;background:linear-gradient(135deg,#0a3552,#0f7e93);color:#fff;overflow:hidden}
+.hero .brand{display:flex;align-items:center;gap:12px;max-width:1100px;margin:auto}
+.hero h1{font-family:'Reem Kufi','Cairo',sans-serif;color:#fff;font-size:32px;letter-spacing:.5px;line-height:1.1}
+.hero h1 b{color:#f2c14e;font-weight:600;margin-inline-start:6px}
+.hero span{display:block;color:#d6ecf2;font-size:13px;margin-top:4px}
+.wave{position:absolute;left:0;bottom:-1px;width:100%;height:26px}
+nav{max-width:1100px;margin:0 auto;padding:8px 14px}
+nav button{font-family:inherit;font-weight:600;border-radius:14px;padding:9px 16px}
+nav button.on{background:linear-gradient(135deg,#0e6f8c,#0f8fa3);border-color:transparent;box-shadow:0 6px 16px #0e6f8c55}
+.card{border-radius:18px;box-shadow:0 8px 24px #14263a14}
+h3{font-weight:700}
+.btn{font-family:inherit;font-weight:600;border-radius:12px;background:linear-gradient(135deg,#0e6f8c,#0f8fa3)}
+@media(prefers-color-scheme:dark){.btn{background:var(--ac)}}
+input,select,textarea{font-family:inherit;border-radius:12px}
+#mapw{border-radius:20px;box-shadow:0 10px 30px #14263a22}
+.hint{border-radius:99px;font-weight:600}
+#ad,.pill{border-radius:14px}
 </style></head><body>
-<header><h1>Mashwar</h1><span>مشوار · Alexandria microbus guide</span></header>
+<header class="hero"><div class="brand"><svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"><path d="M16 36 L18 14 H22 L24 36Z" fill="#fff"/><rect x="17" y="10" width="6" height="4" fill="#f2c14e"/><path d="M16 10 L20 5 L24 10Z" fill="#fff"/><path d="M4 12 H15 M25 12 H36" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/><path d="M11 36 H29" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><div><h1>Mashwar <b>مشوار</b></h1><span>Your microbus guide to Alexandria · دليلك للميكروباص في إسكندرية</span></div></div><svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 Q150 0 300 22 T600 22 T900 22 T1200 22 V40 H0Z" fill="var(--bg)"/></svg></header>
 <nav id="tabs"></nav>
 <main>
 <div id="side"></div>
-<div><div id="mapw"><div id="map"></div><div class="hint" id="hint">Tap the map</div></div>
+<div><div id="mapw"><div id="map"></div><div class="hint" id="hint">Tap any spot to name, save or use it</div></div>
 <p class="mut">Map tiles © Esri and contributors. Needs an internet connection to load the street map.</p></div>
 </main>
 <div id="ad"><button onclick="this.parentNode.remove()" aria-label="Close ad">×</button><div class="mut">Ad</div>Your small corner ad goes here. It never covers the app.</div>
@@ -717,7 +740,7 @@ const m=(a,b)=>{const dy=(a[0]-b[0])*111e3,dx=(a[1]-b[1])*95e3;return Math.hypot
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const TABS={find:'🧭 Find a trip',add:'➕ Add a line',alerts:'🚧 Road alerts',data:'⚙️ Data & settings'};
 function tabs(){$('tabs').innerHTML=Object.keys(TABS).map(k=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${TABS[k]}</button>`).join('')}
-function go(t){tab=t;mode=null;draft=[];tabs();side();draw()}
+function go(t){tab=t;mode=null;draft=[];draftSeg=[];anch=[];tabs();side();draw()}
 function near(l,p){let b={i:0,d:1e9};l.pts.forEach((q,i)=>{const d=m(q,p);if(d<b.d)b={i,d}});return b}
 function nameAt(p){let b=null,d=1e9;S.places.forEach(x=>{const k=m([x.lat,x.lng],p);if(k<d){d=k;b=x}});return b&&d<500?'near '+b.n:p[0].toFixed(4)+', '+p[1].toFixed(4)}
 function search(){results=[];sel=-1;if(!from||!to)return;
@@ -730,17 +753,17 @@ const aff=l=>S.alerts.filter(a=>l.pts.some(p=>m(p,[a.lat,a.lng])<150));
 function side(){let h='';
  if(tab=='find'){h=`<div class="card"><h3>Where to?</h3><label>From</label><div class="row"><select id="sf" onchange="pick('f',this.value)">${opts()}</select><button class="btn g" onclick="setMode('from')">📍 Pin</button></div>
  <label>To</label><div class="row"><select id="st" onchange="pick('t',this.value)">${opts()}</select><button class="btn g" onclick="setMode('to')">📍 Pin</button></div>
- <button class="btn" onclick="gps()">Use my GPS as start</button></div><div class="card" style="margin-top:10px"><h3>🔍 Search a place</h3><div class="row"><input id="q" placeholder="مسجد القائد إبراهيم" onkeydown="if(event.key=='Enter')srch()"><button class="btn" style="flex:0;margin:0" onclick="srch()">Search</button></div><div id="sr"></div></div><div id="res"></div>`}
+ <button class="btn" onclick="gps()">Use my GPS as start</button></div><div class="card" style="margin-top:10px"><h3>🔍 Search a place</h3><div class="row"><input id="q" placeholder="مسجد القائد إبراهيم" onkeydown="if(event.key=='Enter')srch()"><button class="btn" style="flex:0;margin:0" onclick="srch()">Search</button></div><div id="sr"></div></div>${favHtml()}<div id="res"></div>`}
  if(tab=='add'){h=`<div class="card"><h3>Add a microbus line</h3><label>Name shown on the car</label><input id="ln" placeholder="e.g. Mansheya – Seyouf"><label>Color</label><input id="lc" type="color" value="#e11d48">
  <label><input id="l2" type="checkbox" checked style="width:auto"> Runs in both directions</label>
- <button class="btn g" onclick="setMode('draw')">✏️ Draw route on map</button><button class="btn g" onclick="draft.pop();draw()">Undo point</button><button class="btn" onclick="saveLine()">Save line</button>
+ <button class="btn g" onclick="setMode('draw')">✏️ Draw route on map</button><button class="btn g" onclick="undoPt()">Undo point</button><button class="btn" onclick="saveLine()">Save line</button>
  <p class="mut">Click along the road in driving order. Points so far: <b id="dc">0</b></p></div>
- <div class="card"><h3>Add a place</h3><input id="pn" placeholder="Place name"><button class="btn g" onclick="setMode('place')">📍 Tap its spot on the map</button></div>${lines()}`}
+ <div class="card"><h3>Add a place</h3><input id="pn" placeholder="Place name"><button class="btn g" onclick="setMode('place')">📍 Tap its spot on the map</button></div>${lines()}${placesCard()}`}
  if(tab=='alerts'){h=`<div class="card"><h3>Report a closure or accident</h3><input id="an" placeholder="What happened? e.g. Road closed for repairs"><button class="btn" onclick="setMode('alert')">🚧 Tap the spot on the map</button></div>
  <div class="card"><h3>Active alerts</h3>${S.alerts.map((a,i)=>`<div class="step"><span>🚧</span><div>${esc(a.t)}<div class="mut">${nameAt([a.lat,a.lng])}</div><button class="btn g" onclick="S.alerts.splice(${i},1);save();side();draw()">Resolved</button></div></div>`).join('')||'<span class="mut">None</span>'}</div>`}
  if(tab=='data'){h=`<div class="card"><h3>Settings</h3><label><input type="checkbox" style="width:auto" ${S.settings.share?'checked':''} onchange="S.settings.share=this.checked;save()"> Share anonymous GPS traces to help map routes (on by default)</label></div>
  <div class="card"><h3>Backup / restore</h3><button class="btn" onclick="$('ex').value=JSON.stringify(S,null,1)">Export</button><button class="btn g" onclick="imp()">Import</button><textarea id="ex" rows="8" placeholder="Export gives you JSON here. Paste JSON and press Import."></textarea></div>`}
- $('side').innerHTML=h;if(tab=='find')res()}
+ if(tab=='place')h=placeHtml();$('side').innerHTML=h;if(tab=='find')res()}
 const opts=()=>'<option value="">Choose a place…</option>'+S.places.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('');
 function lines(){return `<div class="card"><h3>Lines (${S.lines.length})</h3>${S.lines.map((l,i)=>`<div class="step"><span class="pill" style="background:${l.color}">●</span><div><b>${esc(l.name)}</b> <span class="mut">${l.pts.length} pts${l.two?' · both ways':''}</span><div><button class="btn g" onclick="vote(${i},'up')">👍 ${l.up||0}</button><button class="btn g" onclick="vote(${i},'down')">👎 ${l.down||0}</button><button class="btn g" onclick="S.lines.splice(${i},1);save();side();draw()">Delete</button></div></div></div>`).join('')}<p class="mut">👍/👎 is the seed of the future community voting.</p></div>`}
 function vote(i,k){S.lines[i][k]=(S.lines[i][k]||0)+1;save();side()}
@@ -753,7 +776,7 @@ function res(){const r=$('res');if(!r)return;if(!from||!to){r.innerHTML='';retur
  <div class="step"><b>🚶</b><div>Walk ~${Math.round(o.walk[0])} m to the road of the line</div></div>
  ${o.legs.map((g,i)=>`<div class="step"><b>🚐</b><div>Flag <span class="pill" style="background:${g.l.color}">${esc(g.l.name)}</span><div class="mut">Board ${nameAt(g.l.pts[g.a])}</div><div>🛑 Get off ${nameAt(g.l.pts[g.b])}</div>${aff(g.l).length?'<div class="warn">⚠ Alert on this line</div>':''}</div></div>${i<o.legs.length-1?`<div class="step"><b>🚶</b><div>Walk ~${Math.round(o.mid)} m to the next line</div></div>`:''}`).join('')}
  <div class="step"><b>🚶</b><div>Walk ~${Math.round(o.walk[1])} m to your destination</div></div><button class="btn g" onclick="sel=${k};res();draw()">Show on map</button></div>`).join('')}
-function saveLine(){if(draft.length<2||!$('ln').value.trim())return alert('Add a name and at least 2 points');S.lines.push({id:'l'+Date.now(),name:$('ln').value.trim(),color:$('lc').value,two:$('l2').checked,up:0,down:0,pts:draft});draft=[];mode=null;save();side();draw()}
+function saveLine(){if(draft.length<2||!$('ln').value.trim())return alert('Add a name and at least 2 points');S.lines.push({id:'l'+Date.now(),name:$('ln').value.trim(),color:$('lc').value,two:$('l2').checked,up:0,down:0,pts:draft});draft=[];draftSeg=[];anch=[];mode=null;save();side();draw()}
 function imp(){try{const d=JSON.parse($('ex').value);if(!d.lines||!d.places)throw 0;S=d;save();side();draw()}catch(e){alert('That JSON is not valid')}}
 const map=L.map('map').setView([31.205,29.93],13);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
@@ -762,13 +785,13 @@ const emo=(p,t,s)=>L.marker(p,{interactive:false,icon:L.divIcon({html:t,classNam
 function draw(){lay.clearLayers();
  const hl=sel>=0&&results[sel]?results[sel].legs.map(g=>g.l.id):null;
  S.lines.forEach(l=>{const on=!hl||hl.includes(l.id);L.polyline(l.pts,{color:l.color,weight:on?6:3,opacity:on?.9:.3}).bindTooltip(esc(l.name),{sticky:true}).addTo(lay)});
- S.places.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:6,color:'#fff',weight:2,fillColor:'#334',fillOpacity:1}).bindTooltip(esc(p.n),{direction:'right',offset:[8,0]}).addTo(lay));
+ S.places.forEach((p,i)=>L.circleMarker([p.lat,p.lng],{radius:8,color:'#fff',weight:2,fillColor:'#334',fillOpacity:1}).bindTooltip(esc(p.n),{direction:'right',offset:[8,0]}).on('click',e=>{if(!mode){L.DomEvent.stopPropagation(e);showPlace(i)}}).addTo(lay));
  S.alerts.forEach(a=>emo([a.lat,a.lng],'<span style="font-size:24px">🚧</span>',28));
- if(draft.length){L.polyline(draft,{color:'#e11d48',weight:4,dashArray:'8 6'}).addTo(lay);draft.forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1,fillColor:'#e11d48',fillOpacity:1}).addTo(lay))}
+ if(draft.length){L.polyline(draft,{color:'#e11d48',weight:4,dashArray:'8 6'}).addTo(lay);anch.forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1,fillColor:'#e11d48',fillOpacity:1}).addTo(lay))}
  if(from)emo(from,'<span style="font-size:22px">🟢</span>',26);if(to)emo(to,'<span style="font-size:22px">🏁</span>',26);
- const d=$('dc');if(d)d.textContent=draft.length}
-map.on('click',e=>{if(!mode)return;const p=[e.latlng.lat,e.latlng.lng];
- if(mode=='from'){from=p;search();res()}else if(mode=='to'){to=p;search();res()}else if(mode=='draw')draft.push(p);
+ const d=$('dc');if(d)d.textContent=anch.length}
+map.on('click',e=>{if(!mode){tapMap(e);return}const p=[e.latlng.lat,e.latlng.lng];
+ if(mode=='from'){from=p;search();res()}else if(mode=='to'){to=p;search();res()}else if(mode=='draw'){addPt(p);return}
  else if(mode=='place'){const n=$('pn').value.trim();if(!n)return alert('Type the place name first');S.places.push({n,lat:p[0],lng:p[1]});save();mode=null;side()}
  else if(mode=='alert'){const t=$('an').value.trim();if(!t)return alert('Describe what happened first');S.alerts.push({t,lat:p[0],lng:p[1]});save();mode=null;side()}
  if(mode=='from'||mode=='to')mode=null;draw()});
@@ -778,5 +801,58 @@ async function srch(){const q=$('q').value.trim();if(!q)return;$('sr').innerHTML
  $('sr').innerHTML=SR.length?SR.map((x,i)=>`<div class="step" style="cursor:pointer" onclick="useSR(${i},'t')"><div style="flex:1"><b>🏁 ${esc(x.display_name.split(',').slice(0,2).join(','))}</b><div class="mut">Tap to set as destination</div></div><button class="btn g" style="margin:0" onclick="event.stopPropagation();useSR(${i},'f')">Start</button><button class="btn g" style="margin:0" onclick="event.stopPropagation();saveSR(${i},this)">Save</button></div>`).join(''):'<span class="mut">Nothing found. Try another spelling or pin on the map.</span>'}catch(e){$('sr').innerHTML='<span class="warn">Search failed. Check your internet or pin on the map.</span>'}}
 function useSR(i,w){const x=SR[i],p=[+x.lat,+x.lon];w=='f'?from=p:to=p;map.setView(p,16);search();res();draw()}
 function saveSR(i,b){const x=SR[i];S.places.push({n:x.display_name.split(',').slice(0,2).join(',').trim(),lat:+x.lat,lng:+x.lon});save();b.textContent='✓ Saved'}
+function delPlace(i){S.places.splice(i,1);save();map.closePopup();side();draw()}
+function placesCard(){return `<div class="card"><h3>Places (${S.places.length})</h3>${S.places.map((p,i)=>`<div class="step"><div style="flex:1">${esc(p.n)}</div><button class="btn g" style="margin:0" onclick="delPlace(${i})">Delete</button></div>`).join('')||'<span class="mut">None</span>'}</div>`}
+let draftSeg=[],anch=[];
+async function addPt(p){anch.push(p);
+ if(!draft.length){draft.push(p);draftSeg.push(1);draw();return}
+ const a=draft[draft.length-1],h=$('hint');h.textContent='Finding the road…';let add=[p],ok=true;
+ try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${p[1]},${p[0]}?overview=full&geometries=geojson`);const j=await r.json();
+  if(j.routes&&j.routes[0])add=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]).slice(1);else ok=false}catch(e){ok=false}
+ draft.push(...add);draftSeg.push(add.length);h.textContent=ok?'Tap the next point on the road':'Road service unavailable, drew a straight line';draw()}
+function undoPt(){const n=draftSeg.pop();if(n){draft.splice(-n,n);anch.pop()}draw()}
+let selP=-1,selPh=-1;
+const phs=p=>(p.photos||[]).map(x=>typeof x=='string'?{u:x,t:0}:x);
+const dt=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'older';
+function showPlace(i){tab='place';selP=i;selPh=-1;mode=null;tabs();side();const p=S.places[i];map.setView([p.lat,p.lng],Math.max(map.getZoom(),17))}
+function placeHtml(){const p=S.places[selP],ls=S.lines.filter(l=>near(l,[p.lat,p.lng]).d<=80),a=phs(p),k=selPh<0||selPh>=a.length?a.length-1:selPh,cur=a[k];
+ return `<div class="card"><h3>🚏 ${esc(p.n)}</h3>
+ <label>Exact spot on the street</label><textarea rows="3" placeholder="e.g. In front of Abu Kamal Falaki, right side of the road" onchange="S.places[${selP}].note=this.value;save()">${esc(p.note||'')}</textarea>
+ <label>Lines available here</label>${ls.map(l=>`<span class="pill" style="background:${l.color}">${esc(l.name)}</span> `).join('')||'<span class="mut">No line passes within 80 m yet</span>'}
+ <label>Photo${cur?' · '+(k==a.length-1?'current':'older')+' · '+dt(cur.t):''}</label>
+ ${cur?`<img src="${cur.u}" style="width:100%;border-radius:10px">`:'<span class="mut">No photo yet</span>'}
+ ${a.length>1?`<label>History (${a.length}) · tap to view</label><div class="row">${a.map((x,j)=>j).reverse().map(j=>`<div style="flex:0 0 30%;cursor:pointer;text-align:center" onclick="selPh=${j};side()"><img src="${a[j].u}" style="width:100%;border-radius:8px;${j==k?'outline:2px solid var(--ac)':''}"><div class="mut" style="font-size:11px">${dt(a[j].t)}</div></div>`).join('')}</div>`:''}
+ <input type="file" accept="image/*" id="pf" style="display:none" onchange="addPhoto(this)"><button class="btn" onclick="$('pf').click()">📷 ${a.length?'Update photo':'Add photo'}</button>
+ ${cur?`<button class="btn g" onclick="delPhoto(${selP},${k})">Delete this photo</button>`:''}
+ <button class="btn g" onclick="go('find')">Back</button><button class="btn g" onclick="tab='find';delPlace(${selP});tabs()">Delete place</button></div>`}
+function addPhoto(inp){const f=inp.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
+ im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const p=S.places[selP];(p.photos=p.photos||[]).push({u:c.toDataURL('image/jpeg',.6),t:Date.now()});
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){p.photos.pop();alert('Browser storage is full. Delete some photos first.')}
+  URL.revokeObjectURL(u);selPh=-1;side()};im.src=u}
+function delPhoto(i,k){S.places[i].photos.splice(k,1);selPh=-1;save();side()}
+function favHtml(){const f=S.fav||(S.fav={places:[],trips:[]});
+return `<div class="card" style="margin-top:10px"><h3>⭐ Saved</h3>
+${f.places.map((x,i)=>`<div class="step"><div style="flex:1"><b>📍 ${esc(x.n)}</b></div><button class="btn g" style="margin:0" onclick="favUse(${i},'f')">Start</button><button class="btn g" style="margin:0" onclick="favUse(${i},'t')">End</button><button class="btn g" style="margin:0" onclick="favDel('places',${i})">×</button></div>`).join('')}
+${f.trips.map((x,i)=>`<div class="step" style="cursor:pointer" onclick="favTrip(${i})"><div style="flex:1"><b>🧭 ${esc(x.n)}</b><div class="mut">Tap to load this trip</div></div><button class="btn g" style="margin:0" onclick="event.stopPropagation();favDel('trips',${i})">×</button></div>`).join('')}
+${f.places.length+f.trips.length?'':'<span class="mut">Nothing saved yet</span>'}
+<label>Name it (e.g. Home, Work)</label><input id="fn" placeholder="Home">
+<button class="btn g" onclick="favSave('f')">Save start</button><button class="btn g" onclick="favSave('t')">Save destination</button><button class="btn g" onclick="favSave('trip')">Save trip</button></div>`}
+function favSave(w){const n=$('fn').value.trim();if(!n)return alert('Type a name first');const f=S.fav;
+ if(w=='trip'){if(!from||!to)return alert('Set a start and a destination first');f.trips.push({n,from,to})}
+ else{const p=w=='f'?from:to;if(!p)return alert('Set it first');f.places.push({n,lat:p[0],lng:p[1]})}
+ save();side()}
+function favUse(i,w){const x=S.fav.places[i],p=[x.lat,x.lng];w=='f'?from=p:to=p;map.setView(p,16);search();res();draw()}
+function favTrip(i){const x=S.fav.trips[i];from=x.from;to=x.to;search();res();draw();map.fitBounds([from,to],{padding:[40,40]})}
+function favDel(k,i){S.fav[k].splice(i,1);save();side()}
+let pk=null;
+async function tapMap(e){const p=[e.latlng.lat,e.latlng.lng];pk={p,n:''};
+ const pop=L.popup().setLatLng(e.latlng).setContent('<span class="mut">Looking up…</span>').openOn(map);let n='';
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=ar,en&lat=${p[0]}&lon=${p[1]}`);const j=await r.json();const a=j.address||{};n=j.name||[a.road,a.suburb||a.neighbourhood].filter(Boolean).join(' – ')||''}catch(x){}
+ pk.n=n;pop.setContent(`<div style="min-width:190px"><input id="pkn" value="${esc(n)}" placeholder="Name this spot" style="width:100%;margin-bottom:6px;padding:6px"><div style="display:flex;gap:4px;flex-wrap:wrap"><button onclick="pkUse('f')">Start</button><button onclick="pkUse('t')">End</button><button onclick="pkSave('fav')">⭐ Save</button><button onclick="pkSave('st')">🚏 Station</button></div></div>`)}
+function pkUse(w){w=='f'?from=pk.p:to=pk.p;map.closePopup();search();res();draw()}
+function pkSave(w){const n=($('pkn').value||'').trim();if(!n)return alert('Type a name first');const o={n,lat:pk.p[0],lng:pk.p[1]};
+ if(w=='fav')(S.fav||(S.fav={places:[],trips:[]})).places.push(o);else S.places.push(o);
+ save();map.closePopup();draw();if(tab=='find')side()}
 tabs();side();draw();
 </script></body></html>
