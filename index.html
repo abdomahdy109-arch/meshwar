@@ -730,7 +730,7 @@ const aff=l=>S.alerts.filter(a=>l.pts.some(p=>m(p,[a.lat,a.lng])<150));
 function side(){let h='';
  if(tab=='find'){h=`<div class="card"><h3>Where to?</h3><label>From</label><div class="row"><select id="sf" onchange="pick('f',this.value)">${opts()}</select><button class="btn g" onclick="setMode('from')">📍 Pin</button></div>
  <label>To</label><div class="row"><select id="st" onchange="pick('t',this.value)">${opts()}</select><button class="btn g" onclick="setMode('to')">📍 Pin</button></div>
- <button class="btn" onclick="gps()">Use my GPS as start</button></div><div id="res"></div>`}
+ <button class="btn" onclick="gps()">Use my GPS as start</button></div><div class="card" style="margin-top:10px"><h3>🔍 Search a place</h3><div class="row"><input id="q" placeholder="مسجد القائد إبراهيم" onkeydown="if(event.key=='Enter')srch()"><button class="btn" style="flex:0;margin:0" onclick="srch()">Search</button></div><div id="sr"></div></div><div id="res"></div>`}
  if(tab=='add'){h=`<div class="card"><h3>Add a microbus line</h3><label>Name shown on the car</label><input id="ln" placeholder="e.g. Mansheya – Seyouf"><label>Color</label><input id="lc" type="color" value="#e11d48">
  <label><input id="l2" type="checkbox" checked style="width:auto"> Runs in both directions</label>
  <button class="btn g" onclick="setMode('draw')">✏️ Draw route on map</button><button class="btn g" onclick="draft.pop();draw()">Undo point</button><button class="btn" onclick="saveLine()">Save line</button>
@@ -772,5 +772,11 @@ map.on('click',e=>{if(!mode)return;const p=[e.latlng.lat,e.latlng.lng];
  else if(mode=='place'){const n=$('pn').value.trim();if(!n)return alert('Type the place name first');S.places.push({n,lat:p[0],lng:p[1]});save();mode=null;side()}
  else if(mode=='alert'){const t=$('an').value.trim();if(!t)return alert('Describe what happened first');S.alerts.push({t,lat:p[0],lng:p[1]});save();mode=null;side()}
  if(mode=='from'||mode=='to')mode=null;draw()});
+let SR=[];
+async function srch(){const q=$('q').value.trim();if(!q)return;$('sr').innerHTML='<span class="mut">Searching…</span>';
+ try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=ar,en&countrycodes=eg&viewbox=29.7,31.32,30.1,31.12&bounded=1&q='+encodeURIComponent(q));SR=await r.json();if(SR.length==1)useSR(0,'t');
+ $('sr').innerHTML=SR.length?SR.map((x,i)=>`<div class="step" style="cursor:pointer" onclick="useSR(${i},'t')"><div style="flex:1"><b>🏁 ${esc(x.display_name.split(',').slice(0,2).join(','))}</b><div class="mut">Tap to set as destination</div></div><button class="btn g" style="margin:0" onclick="event.stopPropagation();useSR(${i},'f')">Start</button><button class="btn g" style="margin:0" onclick="event.stopPropagation();saveSR(${i},this)">Save</button></div>`).join(''):'<span class="mut">Nothing found. Try another spelling or pin on the map.</span>'}catch(e){$('sr').innerHTML='<span class="warn">Search failed. Check your internet or pin on the map.</span>'}}
+function useSR(i,w){const x=SR[i],p=[+x.lat,+x.lon];w=='f'?from=p:to=p;map.setView(p,16);search();res();draw()}
+function saveSR(i,b){const x=SR[i];S.places.push({n:x.display_name.split(',').slice(0,2).join(',').trim(),lat:+x.lat,lng:+x.lon});save();b.textContent='✓ Saved'}
 tabs();side();draw();
 </script></body></html>
