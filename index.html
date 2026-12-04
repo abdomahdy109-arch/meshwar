@@ -768,7 +768,7 @@ header.hero{padding:8px 14px 18px}.hero h1{font-size:22px}.hero .brand svg{width
 const LS='mashwar_v1',W=1000,H=660,LNG0=29.84,LNG1=30.0,LAT0=31.17,LAT1=31.26,WALK=600;
 const SEED={places:[],lines:[],alerts:[],settings:{share:true}};
 let S;try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}if(!S)S=JSON.parse(JSON.stringify(SEED));
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(typeof sbUser!=='undefined'&&sbUser)schedPush()};
 let tab='find',mode=null,from=null,to=null,draft=[],results=[],sel=-1,vb={x:0,y:0,w:W,h:H};
 const X=l=>(l-LNG0)/(LNG1-LNG0)*W,Y=l=>(LAT1-l)/(LAT1-LAT0)*H;
 const m=(a,b)=>{const dy=(a[0]-b[0])*111e3,dx=(a[1]-b[1])*95e3;return Math.hypot(dx,dy)};
@@ -780,7 +780,7 @@ function near(l,p){let b={i:0,d:1e9};l.pts.forEach((q,i)=>{const d=m(q,p);if(d<b
 function nameAt(p){let b=null,d=1e9;S.places.forEach(x=>{const k=m([x.lat,x.lng],p);if(k<d){d=k;b=x}});return b&&d<500?'near '+b.n:p[0].toFixed(4)+', '+p[1].toFixed(4)}
 const aff=l=>S.alerts.filter(a=>l.pts.some(p=>m(p,[a.lat,a.lng])<150));
 function side(){let h='';
- if(tab=='find'){h=`<div class="card"><h3>Where to?</h3>${cbHtml('f')}${cbHtml('t')}<div class="row"><button class="btn g" onclick="swap()">⇅ Swap</button><button class="btn" onclick="findGo()">🔎 Find routes</button></div></div><div id="res"></div>${recentHtml()}${favHtml()}`}
+ if(tab=='find'){h=`${invHtml()}<div class="card"><h3>Where to?</h3>${cbHtml('f')}${cbHtml('t')}<div class="row"><button class="btn g" onclick="swap()">⇅ Swap</button><button class="btn" onclick="findGo()">🔎 Find routes</button></div></div><div id="res"></div>${recentHtml()}${favHtml()}`}
  if(tab=='add'){h=`<div class="card"><h3>Add a microbus line</h3><label>Name shown on the car</label><input id="ln" placeholder="e.g. Mansheya – Seyouf"><label>Color</label><input id="lc" type="color" value="#e11d48">
  <label><input id="l2" type="checkbox" checked style="width:auto"> Runs in both directions</label>
  <button class="btn g" onclick="setMode('draw')">✏️ Draw route on map</button><button class="btn g" onclick="undoPt()">Undo point</button><button class="btn" onclick="saveLine()">Save line</button>
@@ -789,14 +789,14 @@ function side(){let h='';
  if(tab=='alerts'){h=`<div class="card"><h3>Report a closure or accident</h3><input id="an" placeholder="What happened? e.g. Road closed for repairs"><button class="btn" onclick="setMode('alert')">🚧 Tap the spot on the map</button></div>
  <div class="card"><h3>Active alerts</h3>${S.alerts.map((a,i)=>`<div class="step"><span>🚧</span><div>${esc(a.t)}<div class="mut">${nameAt([a.lat,a.lng])}</div><button class="btn g" onclick="S.alerts.splice(${i},1);save();side();draw()">Resolved</button></div></div>`).join('')||'<span class="mut">None</span>'}</div>`}
  if(tab=='data'){h=`<div class="card"><h3>Settings</h3><label><input type="checkbox" style="width:auto" ${S.settings.share?'checked':''} onchange="S.settings.share=this.checked;save()"> Share anonymous GPS traces to help map routes (on by default)</label></div>
- ${langHtml()}${modHtml()}${importHtml()}${appearHtml()}<div class="card"><h3>Backup / restore</h3><button class="btn" onclick="$('ex').value=JSON.stringify(S,null,1)">Export</button><button class="btn g" onclick="imp()">Import</button><textarea id="ex" rows="8" placeholder="Export gives you JSON here. Paste JSON and press Import."></textarea></div>`}
- if(tab=='place')h=placeHtml();if(tab=='line')h=lineHtml();if(tab=='hist')h=histHtml();if(tab=='manage')h=manageHtml();$('side').innerHTML=h;if(tab=='find')res()}
+ ${accHtml()}${langHtml()}${modHtml()}${importHtml()}${appearHtml()}<div class="card"><h3>Backup / restore</h3><button class="btn" onclick="$('ex').value=JSON.stringify(S,null,1)">Export</button><button class="btn g" onclick="imp()">Import</button><textarea id="ex" rows="8" placeholder="Export gives you JSON here. Paste JSON and press Import."></textarea></div>`}
+ if(tab=='place')h=placeHtml();if(tab=='line')h=lineHtml();if(tab=='hist')h=histHtml();if(tab=='share')h=shareHtml();if(tab=='manage')h=manageHtml();$('side').innerHTML=h;if(tab=='find')res()}
 const opts=()=>'<option value="">Choose a place…</option>'+S.places.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('');
 function lines(){return `<div class="card"><h3>Lines (${S.lines.length})</h3><input placeholder="Search lines…" value="${esc(lq)}" oninput="lq=this.value;lineList()"><div id="ll">${llHtml()}</div><p class="mut">👍/👎 builds trust: a draft becomes ✅ Verified after 5+ confirmations with 70%+ agreeing.</p></div>`}
 function llHtml(){const q=lq.trim().toLowerCase(),a=S.lines.map((l,i)=>[l,i]).filter(([l])=>!q||l.name.toLowerCase().includes(q));
  return a.slice(0,25).map(([l,i])=>`<div class="step"><span class="pill" style="background:${l.color}">●</span><div style="flex:1"><b>${esc(l.name)}</b><div class="mut">${l.type?esc(l.type)+' · ':''}${LB[lstat(l)]} · ${l.pts.length} pts</div><div><button class="btn g" style="margin:2px 4px 0 0" onclick="focusLine(${i})">👁 Show</button><button class="btn g" style="margin:2px 4px 0 0" onclick="vote(${i},'up')">👍 ${l.up||0}</button><button class="btn g" style="margin:2px 4px 0 0" onclick="vote(${i},'down')">👎 ${l.down||0}</button><button class="btn g" style="margin:2px 0 0" onclick="delLine(${i})">Delete</button></div></div></div>`).join('')+(a.length>25?`<p class="mut">Showing 25 of ${a.length}. Type to narrow.</p>`:'')||'<span class="mut">No lines</span>'}
 function pick(w,v){if(v==='')return;const p=S.places[+v],pt=[p.lat,p.lng];w=='f'?from=pt:to=pt;search();res();draw()}
-function setMode(k){mode=k;setSheet('low');$('hint').textContent={from:'Tap your start',to:'Tap your destination',draw:'Tap points along the road',place:'Tap the place',alert:'Tap the spot'}[k]}
+function setMode(k){mode=k;setSheet('low');$('hint').textContent={from:'Tap your start',to:'Tap your destination',draw:'Tap points along the road',place:'Tap the place',alert:'Tap the spot',meet:'Tap the meeting point'}[k]}
 function gps(){if(!navigator.geolocation)return alert('This browser has no GPS support.');const h=$('hint');h.textContent='Finding you…';
  navigator.geolocation.getCurrentPosition(p=>{from=[p.coords.latitude,p.coords.longitude];setLbl(from,'My location');map.setView(from,16);search();res();draw();h.textContent='Start set from your GPS'},
  e=>{h.textContent='GPS failed';alert(e.code==1?'Location is blocked. Allow location for this site in your browser settings, and turn on Location on your phone.':e.code==3?'GPS timed out. Move to an open area and try again.':'Could not get your location.')},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
@@ -807,11 +807,11 @@ const T={s:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Wor
 const lay=L.layerGroup().addTo(map);
 const emo=(p,t,s)=>L.marker(p,{interactive:false,icon:L.divIcon({html:t,className:'',iconSize:[s,s],iconAnchor:[s/2,s/2]})}).addTo(lay);
 map.on('click',e=>{if(!mode){tapMap(e);return}const p=[e.latlng.lat,e.latlng.lng];
- if(mode=='from'){from=p;search();res()}else if(mode=='to'){to=p;search();res()}else if(mode=='draw'){addPt(p);return}
+ if(mode=='from'){from=p;search();res()}else if(mode=='to'){to=p;search();res()}else if(mode=='meet'){sh.m=p;mode=null;go2share();return}else if(mode=='draw'){addPt(p);return}
  else if(mode=='place'){const n=$('pn').value.trim();if(!n)return alert('Type the place name first');S.places.push({n,lat:p[0],lng:p[1]});save();mode=null;side()}
  else if(mode=='alert'){const t=$('an').value.trim();if(!t)return alert('Describe what happened first');S.alerts.push({t,lat:p[0],lng:p[1]});save();mode=null;side()}
  if(mode=='from'||mode=='to'){mode=null;setSheet('mid')}draw()});
-function delPlace(i){snap();S.places.splice(i,1);toast('Deleted',1);save();map.closePopup();side();draw()}
+function delPlace(i){snap();tomb('p|'+pkey(S.places[i]));S.places.splice(i,1);toast('Deleted',1);save();map.closePopup();side();draw()}
 function placesCard(){return `<div class="card"><h3>Places (${S.places.length})</h3><button class="btn" onclick="addMajor()">📌 Add major landmarks</button>${S.places.map((p,i)=>`<div class="step"><div style="flex:1">${esc(p.n)}</div><button class="btn g" style="margin:0" onclick="delPlace(${i})">Delete</button></div>`).join('')||'<span class="mut">None</span>'}</div>`}
 let draftSeg=[],anch=[];
 async function addPt(p){anch.push(p);
@@ -834,7 +834,7 @@ function placeHtml(){const p=S.places[selP],ls=S.lines.filter(l=>near(l,[p.lat,p
  ${a.length>1?`<label>History (${a.length}) · tap to view</label><div class="row">${a.map((x,j)=>j).reverse().map(j=>`<div style="flex:0 0 30%;cursor:pointer;text-align:center" onclick="selPh=${j};side()"><img src="${a[j].u}" style="width:100%;border-radius:8px;${j==k?'outline:2px solid var(--ac)':''}"><div class="mut" style="font-size:11px">${dt(a[j].t)}</div></div>`).join('')}</div>`:''}
  <input type="file" accept="image/*" id="pf" style="display:none" onchange="addPhoto(this)"><button class="btn" onclick="$('pf').click()">📷 ${a.length?'Update photo':'Add photo'}</button>
  ${cur?`<button class="btn g" onclick="delPhoto(${selP},${k})">Delete this photo</button>`:''}
- <button class="btn g" onclick="go('find')">Back</button><button class="btn g" onclick="tab='find';delPlace(${selP});tabs()">Delete place</button></div>`}
+ <button class="btn" onclick="openShare('p',[S.places[${selP}].lat,S.places[${selP}].lng],S.places[${selP}].n)">📤 Share this place</button><button class="btn g" onclick="go('find')">Back</button><button class="btn g" onclick="tab='find';delPlace(${selP});tabs()">Delete place</button></div>`}
 function addPhoto(inp){const f=inp.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
  im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   const p=S.places[selP];(p.photos=p.photos||[]).push({u:c.toDataURL('image/jpeg',.6),t:Date.now()});
@@ -859,7 +859,7 @@ let pk=null;
 async function tapMap(e){const p=[e.latlng.lat,e.latlng.lng];pk={p,n:''};
  const pop=L.popup().setLatLng(e.latlng).setContent('<span class="mut">Looking up…</span>').openOn(map);let n='';
  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=ar,en&lat=${p[0]}&lon=${p[1]}`);const j=await r.json();const a=j.address||{};n=j.name||[a.road,a.suburb||a.neighbourhood].filter(Boolean).join(' – ')||''}catch(x){}
- pk.n=n;pop.setContent(`<div style="min-width:190px"><input id="pkn" value="${esc(n)}" placeholder="Name this spot" style="width:100%;margin-bottom:6px;padding:6px"><div style="display:flex;gap:4px;flex-wrap:wrap"><button onclick="pkUse('f')">Start</button><button onclick="pkUse('t')">End</button><button onclick="pkSave('fav')">⭐ Save</button><button onclick="pkSave('st')">🚏 Station</button></div></div>`)}
+ pk.n=n;pop.setContent(`<div style="min-width:190px"><input id="pkn" value="${esc(n)}" placeholder="Name this spot" style="width:100%;margin-bottom:6px;padding:6px"><div style="display:flex;gap:4px;flex-wrap:wrap"><button onclick="pkUse('f')">Start</button><button onclick="pkUse('t')">End</button><button onclick="pkSave('fav')">⭐ Save</button><button onclick="pkSave('st')">🚏 Station</button><button onclick="pkShare()">📤 Share</button></div></div>`)}
 function pkUse(w){w=='f'?from=pk.p:to=pk.p;if(pk.n)setLbl(pk.p,pk.n);map.closePopup();search();res();draw()}
 function pkSave(w){const n=(prompt('Name this place',($('pkn').value||'').trim())||'').trim();if(!n)return;const o={n,lat:pk.p[0],lng:pk.p[1]};
  if(w=='fav')(S.fav||(S.fav={places:[],trips:[]})).places.push(o);else{o.cat='station';S.places.push(o)}
@@ -885,7 +885,7 @@ const LB={ok:'✅ Verified',draft:'⚠️ Unverified',bad:'❌ Disputed'};
 function lstat(l){if(l.mod)return l.mod;if(!l.draft)return 'ok';const u=l.up||0,d=l.down||0;if(u>=5&&u/(u+d)>=.7)return 'ok';if(d>=3&&d>u)return 'bad';return 'draft'}
 function lineList(){const e=$('ll');if(e)e.innerHTML=llHtml()}
 function focusLine(i){const l=S.lines[i];focusId=l.id;map.fitBounds(L.latLngBounds(l.pts),{padding:[30,30]});draw()}
-function delLine(i){snap();if(focusId==S.lines[i].id)focusId=null;S.lines.splice(i,1);toast('Deleted',1);save();lineList();side();draw()}
+function delLine(i){snap();tomb('l|'+S.lines[i].id);if(focusId==S.lines[i].id)focusId=null;S.lines.splice(i,1);toast('Deleted',1);save();lineList();side();draw()}
 function dens(p){const o=[p[0]];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],k=Math.max(1,Math.ceil(m(a,b)/60));for(let j=1;j<=k;j++)o.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}return o}
 function importHtml(){const n=S.lines.filter(l=>l.src=='DT4A').length;return `<div class="card"><h3>📥 Alexandria draft lines</h3><p class="mut">104 routes from DigitalTransport4Africa / Transport for Cairo. Imported lines start as ⚠️ Unverified drafts until riders confirm them. Imported now: ${n}.</p><button class="btn" onclick="impDT(false)">Import lines in the current map view</button><button class="btn g" onclick="impDT(true)">Import all Alexandria</button><button class="btn g" onclick="rmDT()">Remove imported</button><label><input type="checkbox" style="width:auto" ${S.settings.drafts?'checked':''} onchange="setS('drafts',this.checked)"> Show all draft lines on the map</label></div>`}
 function impDT(all,q){const bd=map.getBounds();let nl=0,ns=0;
@@ -936,6 +936,8 @@ const AR={
 'Location is blocked. Allow location for this site in your browser settings, and turn on Location on your phone':'الموقع محظور. اسمح بالموقع لهذا الموقع من إعدادات المتصفح، وشغّل الموقع في هاتفك','GPS timed out. Move to an open area and try again':'انتهت مهلة تحديد الموقع. اذهب إلى مكان مفتوح وحاول مجددًا','Could not get your location':'تعذر تحديد موقعك',
 'Finding the road':'جارٍ البحث عن الطريق','Tap the next point on the road':'اضغط على النقطة التالية في الطريق','Road service unavailable, drew a straight line':'خدمة الطرق غير متاحة، تم رسم خط مستقيم',
 'Tap your start':'اضغط على نقطة البداية','Tap your destination':'اضغط على الوجهة','Tap points along the road':'اضغط على نقاط على طول الطريق','Tap the place':'اضغط على المكان','Tap the spot':'اضغط على المكان',
+'Trip invitation':'دعوة رحلة','Shared place':'مكان مشارَك','Use my location as start':'استخدم موقعي كنقطة بداية','Go to the meeting point':'اذهب إلى نقطة اللقاء','Pick my start on the map':'اختر بدايتي من الخريطة','Dismiss':'إغلاق','Share':'مشاركة','Share place':'شارك مكانًا','Trip invite':'دعوة رحلة','Name':'الاسم','Note':'ملاحظة','When':'الموعد','Share this place':'شارك هذا المكان','Invite friends':'ادعُ أصدقاءك','Link copied':'تم نسخ الرابط','WhatsApp':'واتساب','Copy link':'انسخ الرابط','Anyone with this link can see this exact location. You can share a nearby meeting point instead':'أي شخص لديه هذا الرابط يستطيع رؤية هذا الموقع بالضبط. يمكنك مشاركة نقطة لقاء قريبة بدلًا منه','Pin a meeting point':'حدّد نقطة لقاء','Tap the meeting point':'اضغط على نقطة اللقاء',
+'Account':'الحساب','Sign in with Google':'سجّل الدخول بحساب جوجل','Sign in to keep your data on all your devices':'سجّل الدخول لحفظ بياناتك على كل أجهزتك','Signed in as {x}':'مسجّل الدخول باسم {x}','Sync now':'زامن الآن','Sign out':'تسجيل الخروج','Last sync: {x}':'آخر مزامنة: {x}','Syncing':'جارٍ المزامنة','Synced':'تمت المزامنة','Sync failed. Check your internet':'فشلت المزامنة. تأكد من الإنترنت','Photos stay on this device for now':'الصور تبقى على هذا الجهاز حاليًا',
 'Close ad':'إغلاق الإعلان','Ad':'إعلان','Your small corner ad goes here. It never covers the app':'مكان إعلانك الصغير هنا. لن يغطي التطبيق أبدًا','Map tiles © Esri and contributors. Needs an internet connection to load the street map':'الخريطة © Esri والمساهمين. تحتاج إنترنت لتحميل خريطة الشوارع',
 'Landmark':'معلم','Station':'محطة','Home / work':'البيت / الشغل','Food & shops':'أكل ومحلات','Other':'أخرى',
 'Language':'اللغة','Moderator mode (I review translations)':'وضع المشرف (أراجع الترجمات)','Review translations':'مراجعة الترجمات','English':'الإنجليزية','Arabic':'العربية','Confirm':'تأكيد','Skip':'تخطي','{n} / {m} confirmed':'{n} / {m} تمت مراجعتها','All translations confirmed':'تمت مراجعة كل الترجمات','Show skipped':'اعرض المتخطّى',
@@ -1029,7 +1031,7 @@ function draw(){lay.clearLayers();
  if(draft.length){L.polyline(draft,{color:'#e11d48',weight:4,dashArray:'8 6'}).addTo(lay);anch.forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1,fillColor:'#e11d48',fillOpacity:1}).addTo(lay))}
  if(T)T.legs.forEach(g=>{emo(g.l.pts[g.a],'<span style="font-size:24px">🚏</span>',28);emo(g.l.pts[g.b],'<span style="font-size:24px">🛑</span>',28)});
  if(from)emo(from,'<span style="font-size:22px">🟢</span>',26);if(to)emo(to,'<span style="font-size:22px">🏁</span>',26);
- const d=$('dc');if(d)d.textContent=anch.length;leg();syncCb()}
+ const d=$('dc');if(d)d.textContent=anch.length;if(tab=='share'){emo(sh.pt,'<span style="font-size:22px">📍</span>',26);if(sh.m)emo(sh.m,'<span style="font-size:22px">🤝</span>',26)}leg();syncCb()}
 function leg(){const e=$('leg');if(!e)return;const h=S.settings.hide||{},foc=!!focusIds();
  const chip=(oc,tx)=>`<span onclick="${oc}" style="flex:0 0 auto;cursor:pointer;padding:3px 10px;border-radius:99px;border:1px solid var(--ac);background:var(--card);font-size:12px;font-weight:600">${tx}</span>`;
  e.innerHTML=((foc||showAll)?chip('showAll=!showAll;draw()',showAll?'Focus on my trip':'Show everything'):'')+Object.entries(CATS).map(([k,v])=>`<span onclick="togCat('${k}')" style="flex:0 0 auto;cursor:pointer;padding:3px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--card);font-size:12px;opacity:${h[k]?.4:1}"><b style="color:${v.c}">●</b> ${v.n}</span>`).join('')}
@@ -1042,7 +1044,7 @@ function optHtml(o,k){let n=0;const P=[],St=h=>P.push(`<div class="stp"><span cl
  St(`<div class="lbl">🚶 Walk to the boarding point</div><div class="val">${locTxt(g0.l.pts[g0.a])}</div><div class="mut">Walk ~${Math.round(o.walk[0])} m</div>`);
  o.legs.forEach((g,i)=>{St(rideHtml(g));St(`<div class="lbl">🛑 Get off</div><div class="val red">${locTxt(g.l.pts[g.b])}</div>`);if(i<o.legs.length-1)St(`<div class="lbl">🚶 Walk to the next line</div><div class="mut">Walk ~${Math.round(o.mid)} m</div>`)});
  St(`<div class="lbl">🚶 Walk to your destination</div><div class="mut">Walk ~${Math.round(o.walk[1])} m</div>`);
- return `<div class="card pop" style="margin-top:10px;${k==sel?'border:2px solid var(--ac)':''}"><h3>Option ${k+1} · ${o.legs.length>1?'1 transfer':'direct'}</h3>${P.join('')}${totalHtml(o)}<button class="btn ${k==sel?'':'g'}" onclick="selOpt(${k})">Show on map</button>${k==sel?'<button class="btn" onclick="startTrip()">▶ Start trip</button><div class="mut">Keep this page open and the screen on while you travel</div>':''}</div>`}
+ return `<div class="card pop" style="margin-top:10px;${k==sel?'border:2px solid var(--ac)':''}"><h3>Option ${k+1} · ${o.legs.length>1?'1 transfer':'direct'}</h3>${P.join('')}${totalHtml(o)}<button class="btn ${k==sel?'':'g'}" onclick="selOpt(${k})">Show on map</button>${k==sel?'<button class="btn" onclick="startTrip()">▶ Start trip</button><button class="btn g" onclick="openShare(\'i\',to,tr(lbl(to)))">👥 Invite friends</button><div class="mut">Keep this page open and the screen on while you travel</div>':''}</div>`}
 function res0(){const r=$('res');if(!r)return;if(!from||!to){r.innerHTML='';return}
  if(!results.length){r.innerHTML='<div class="card pop">No route found with the lines entered so far. Add more lines.</div>';return}
  r.innerHTML=results.map((o,k)=>optHtml(o,k)).join('')}
@@ -1078,7 +1080,7 @@ const COL=new Intl.Collator(LANG=='ar'?'ar':'en',{numeric:true,sensitivity:'base
 const LBL={},ptk=pt=>pt[0].toFixed(5)+','+pt[1].toFixed(5);
 function setLbl(pt,n){if(pt&&n)LBL[ptk(pt)]=n}
 function lbl(pt){const k=LBL[ptk(pt)];if(k)return k;const n=nearPlace(pt);return n&&n.d<120?n.p.n:'Pinned location'}
-let sheetSt='mid',CB={f:[],t:[]},trk=null,mg={k:'lines',q:'',n:40};
+let sheetSt='mid',CB={f:[],t:[]},trk=null,mg={k:'lines',q:'',n:40},sh={k:'p',pt:[0,0],n:'',nt:'',w:'',m:null},inv=null;
 function setSheet(st){sheetSt=st;document.documentElement.style.setProperty('--sh',{low:'300px',mid:'56%',high:'92%'}[st]||'56%')}
 function hh(){const h=document.querySelector('header.hero');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');try{map.invalidateSize()}catch(e){}}
 (function(){const g=$('grab'),sh=$('sheet');let y0=0,h0=0,dr=false;
@@ -1183,6 +1185,50 @@ function manageHtml(){const b=k=>`class="btn ${mg.k==k?'':'g'}" onclick="mg.k='$
 if(!S.settings.seeded){if(!S.lines.some(l=>l.src=='DT4A'))impDT(true,true);S.settings.seeded=true;save()}
 /* ---------- keep the trip when the page reloads (language switch) ---------- */
 try{const K=JSON.parse(sessionStorage.getItem('mw_keep')||'null');if(K&&K.from&&K.to){Object.assign(LBL,K.LBL||{});from=K.from;to=K.to;search();sel=Math.max(0,Math.min(K.sel||0,results.length-1));fresh=false;if(K.tab&&K.tab!='manage')tab=K.tab}}catch(e){}
+function go2share(){tab='share';mode=null;setSheet('high');tabs();side();draw()}
+function openShare(k,pt,name){sh={k,pt,n:name||'',nt:'',w:'',m:null};go2share()}
+function pkShare(){openShare('p',pk.p,(($('pkn')&&$('pkn').value)||pk.n||'').trim());map.closePopup()}
+function mkLink(){const o={k:sh.k,la:+sh.pt[0].toFixed(6),lo:+sh.pt[1].toFixed(6),n:sh.n,nt:sh.nt,w:sh.w};if(sh.m){o.ma=+sh.m[0].toFixed(6);o.mo=+sh.m[1].toFixed(6)}
+ const b=btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return location.origin+location.pathname+'#s='+b}
+function parseLink(h){try{let b=h.replace(/^#s=/,'').replace(/-/g,'+').replace(/_/g,'/');b+='='.repeat((4-b.length%4)%4);const o=JSON.parse(decodeURIComponent(escape(atob(b))));return o&&typeof o.la=='number'&&typeof o.lo=='number'?o:null}catch(e){return null}}
+function shareText(){return '🚐 مشوار\n'+(sh.n?sh.n+'\n':'')+(sh.nt?sh.nt+'\n':'')+(sh.w?'🕒 '+sh.w+'\n':'')+mkLink()}
+function shUp(){const t=$('shl');if(t)t.value=shareText()}
+async function doShare(){const t=shareText();if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name=='AbortError')return}}copyLink()}
+function waShare(){window.open('https://wa.me/?text='+encodeURIComponent(shareText()),'_blank')}
+function copyLink(){const t=shareText();try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}const x=$('shl');if(x){x.value=t;x.select()}toast('Link copied')}
+function shareHtml(){return `<div class="card"><h3>📤 Share</h3><div class="seg"><button class="btn ${sh.k=='p'?'':'g'}" onclick="sh.k='p';side()">Share place</button><button class="btn ${sh.k=='i'?'':'g'}" onclick="sh.k='i';side()">Trip invite</button></div><label>Name</label><input value="${esc(sh.n)}" oninput="sh.n=this.value;shUp()"><label>Note</label><input value="${esc(sh.nt)}" oninput="sh.nt=this.value;shUp()"><label>When</label><input value="${esc(sh.w)}" oninput="sh.w=this.value;shUp()"><div class="warn" style="margin-top:8px">Anyone with this link can see this exact location. You can share a nearby meeting point instead.</div><button class="btn g" onclick="setMode('meet')">🤝 Pin a meeting point</button>${sh.m?`<button class="btn g" onclick="sh.m=null;draw();side()">×</button>`:''}<textarea id="shl" rows="4" readonly onclick="this.select()">${esc(shareText())}</textarea><button class="btn" onclick="doShare()">📤 Share</button><button class="btn g" onclick="waShare()">WhatsApp</button><button class="btn g" onclick="copyLink()">Copy link</button><button class="btn g" onclick="go('find')">Back</button></div>`}
+function invHtml(){if(!inv)return '';const i=inv;return `<div class="card pop" style="border:2px solid var(--ac);margin-bottom:10px"><h3>${i.k=='i'?'👥 Trip invitation':'📍 Shared place'}</h3><div class="val" data-notr>${esc(i.n||'')}</div>${i.nt?`<div data-notr>${esc(i.nt)}</div>`:''}${i.w?`<div class="mut" data-notr>🕒 ${esc(i.w)}</div>`:''}<button class="btn" onclick="invGo(0)">📡 Use my location as start</button>${i.ma!=null?'<button class="btn g" onclick="invGo(1)">🤝 Go to the meeting point</button>':''}<button class="btn g" onclick="invEdit()">Pick my start on the map</button><button class="btn g" onclick="inv=null;side()">Dismiss</button></div>`}
+function invGo(m){const i=inv;to=m?[i.ma,i.mo]:[i.la,i.lo];setLbl(to,m?i.n+' 🤝':i.n);from=null;map.setView(to,15);draw();gps()}
+function invEdit(){const i=inv;to=[i.la,i.lo];setLbl(to,i.n);from=null;map.setView(to,15);draw();setMode('from')}
+{const h=parseLink(location.hash);if(h){inv=h;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
+const SB_URL='https://cwtaepldvmncfqlaqsgc.supabase.co',SB_KEY='sb_publishable_uxa5j4twsjChoNqiXccS-w_gh4Nnwsg';
+var sbUser=null,sbc=null,sbStat='',sbT=null,sbLast=0;
+function tomb(k){(S.tomb=S.tomb||{})[k]=Date.now()}
+function loadSb(){return new Promise((ok,no)=>{if(window.supabase)return ok();const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)})}
+async function sbInit(){if(sbc)return sbc;await loadSb();sbc=window.supabase.createClient(SB_URL,SB_KEY);sbc.auth.onAuthStateChange((ev,ss)=>{sbUser=ss&&ss.user||null;if(ev=='SIGNED_IN'&&sbUser)setTimeout(pull,0);else if(ev=='SIGNED_OUT')side()});const r=await sbc.auth.getSession();sbUser=r.data&&r.data.session&&r.data.session.user||null;return sbc}
+async function signIn(){try{const c=await sbInit();await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})}catch(e){toast('Sync failed. Check your internet')}}
+async function signOutB(){try{await sbc.auth.signOut()}catch(e){}sbUser=null;side()}
+const edited=p=>p.note||(p.photos&&p.photos.length)||p.ar||p.en||p.color||(p.cat&&p.cat!='station'),pkey=p=>p.n+'|'+p.lat.toFixed(4)+','+p.lng.toFixed(4),uni=(a,b,k)=>{const m=new Map();[...(a||[]),...(b||[])].forEach(x=>{if(!m.has(k(x)))m.set(k(x),x)});return[...m.values()]};
+function cloudPack(){const st={};['lang','accent','labels','big','sat'].forEach(k=>{if(S.settings[k]!==undefined)st[k]=S.settings[k]});
+ return{v:1,places:S.places.filter(p=>p.src!='DT4A'||edited(p)).map(p=>{const q={...p};delete q.photos;return q}),lines:S.lines.filter(l=>l.src!='DT4A'),
+  ov:Object.fromEntries(S.lines.filter(l=>l.src=='DT4A'&&(l.up||l.down||l.fares||l.mod)).map(l=>[l.id,{up:l.up||0,down:l.down||0,fares:l.fares,mod:l.mod}])),
+  fav:S.fav||{places:[],trips:[]},hist:S.hist,myVotes:S.myVotes,alerts:S.alerts,tr:S.tr,tomb:S.tomb||{},settings:st}}
+function cloudMerge(c){S.tomb=Object.assign({},c.tomb||{},S.tomb||{});
+ const have=new Map(S.places.map(p=>[pkey(p),p]));(c.places||[]).forEach(p=>{const o=have.get(pkey(p));if(o){const ph=o.photos;Object.assign(o,p);if(ph)o.photos=ph}else S.places.push(p)});
+ const ids=new Set(S.lines.map(l=>l.id));(c.lines||[]).forEach(l=>{if(!ids.has(l.id))S.lines.push(l)});
+ S.lines.forEach(l=>{const o=(c.ov||{})[l.id];if(o){l.up=Math.max(l.up||0,o.up||0);l.down=Math.max(l.down||0,o.down||0);if(o.fares)l.fares=uni(l.fares,o.fares,x=>x.t+'|'+x.v);if(o.mod&&!l.mod)l.mod=o.mod}});
+ S.places=S.places.filter(p=>!S.tomb['p|'+pkey(p)]);S.lines=S.lines.filter(l=>!S.tomb['l|'+l.id]);
+ S.fav=S.fav||{places:[],trips:[]};S.fav.places=uni(S.fav.places,(c.fav||{}).places,x=>x.n+x.lat);S.fav.trips=uni(S.fav.trips,(c.fav||{}).trips,x=>x.n);
+ S.hist.trips=uni(S.hist.trips,(c.hist||{}).trips,x=>x.id).sort((a,b)=>b.t-a.t).slice(0,30);S.hist.recent=uni(S.hist.recent,(c.hist||{}).recent,x=>x.n).sort((a,b)=>b.t-a.t).slice(0,12);
+ S.myVotes=Object.assign({},c.myVotes||{},S.myVotes);S.alerts=uni(S.alerts,c.alerts,x=>x.t+x.lat);
+ S.tr=Object.assign({},c.tr||{},S.tr||{});Object.keys(c.tr||{}).forEach(k=>{if(c.tr[k].ok&&!(S.tr[k]&&S.tr[k].ok))S.tr[k]=c.tr[k]});
+ Object.keys(c.settings||{}).forEach(k=>{if(S.settings[k]===undefined)S.settings[k]=c.settings[k]})}
+async function pull(){if(!sbUser||!sbc)return;if(Date.now()-sbLast<8000)return;sbLast=Date.now();sbStat='Syncing';if(tab=='data')side();
+ try{const r=await sbc.from('user_data').select('data').eq('user_id',sbUser.id).maybeSingle();if(r.error)throw r.error;if(r.data&&r.data.data)cloudMerge(r.data.data);save();await push(true);sbStat='Synced'}catch(e){sbStat='Sync failed. Check your internet'}draw();side()}
+async function push(now){if(!sbUser||!sbc)return;try{const r=await sbc.from('user_data').upsert({user_id:sbUser.id,data:cloudPack(),updated_at:new Date().toISOString()});if(r&&r.error)throw r.error;sbT=Date.now();if(!now){sbStat='Synced';if(tab=='data')side()}}catch(e){sbStat='Sync failed. Check your internet';if(tab=='data')side()}}
+function schedPush(){clearTimeout(schedPush.h);schedPush.h=setTimeout(()=>push(),3000)}
+function accHtml(){return `<div class="card"><h3>Account</h3>${sbUser?`<div>Signed in as ${esc(sbUser.email||'')}</div><div class="mut">${sbStat?sbStat+' · ':''}${sbT?'Last sync: '+new Date(sbT).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</div><button class="btn" onclick="sbLast=0;pull()">Sync now</button><button class="btn g" onclick="signOutB()">Sign out</button>`:`<div class="mut">Sign in to keep your data on all your devices</div><button class="btn" onclick="signIn()">🔐 Sign in with Google</button>`}<div class="mut">Photos stay on this device for now</div></div>`}
+try{if(Object.keys(localStorage).some(k=>/^sb-.*-auth-token/.test(k))||/[?&]code=|access_token/.test(location.search+location.hash))sbInit().then(()=>{if(sbUser)pull();else side()}).catch(()=>{})}catch(e){}
 if(S.settings.drafts&&!S.settings.draftsReset){S.settings.drafts=false;S.settings.draftsReset=true;save()}
 map.zoomControl.setPosition('topright');map.attributionControl.setPosition('topright');
 setSheet('mid');hh();
